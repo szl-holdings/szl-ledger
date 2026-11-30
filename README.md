@@ -16,6 +16,40 @@ Doctrine:
 - REGISTER-AS-YOU-RELEASE: no trusted publisher is registered until the first release window that publishes it.
 - This scaffold makes no quality or operational claims.
 
+## SCITT action-receipt profile
+
+`szl_ledger.scitt_profile` projects one validated ledger run into a JSON
+profile of IETF SCITT AI-Agent Action Receipts
+([draft-noa-scitt-ai-agent-receipt-01](https://datatracker.ietf.org/doc/draft-noa-scitt-ai-agent-receipt/),
+Aug 2026, Standards Track). The ledger validator is the acting agent; the
+full-chain validation is its action, carried as SCITT-shaped claims (`iss`,
+`sub`, `cti`, action type, payload). This is a JSON profile of the draft's
+claim roles, not a COSE/CBOR implementation and not a transparency service.
+
+The verifier is deny-first and allowlist-total: every claim, envelope key
+and action type it accepts is listed in the module, and anything outside an
+allowlist fails closed with a `SCITT_HOLD_*` verdict. When the validated
+record list is supplied, the whole chain is replayed and the terminal hash,
+record count, terminal type and timestamp and the file digest are recomputed,
+so a tamper-and-rehash attack that repairs every local digest still fails on
+the chain linkage; an envelope-only verification of such a forgery is
+disclosed as envelope-only, never trusted. A credential fragment in any
+claim is refused, never stripped. Receipts remain **UNSIGNED_HONEST**; a
+fabricated signature or tier is rejected rather than interpreted.
+`run_conformance()` executes the full negative-conformance case table (15
+mutation classes plus 3 linkage cases, every one must fail closed) and seals
+the result in a wall-clock-free digest receipt.
+
+```python
+from szl_ledger.jsonl import read_events
+from szl_ledger.scitt_profile import build_scitt_receipt, verify_scitt_receipt
+
+records = read_events("ledger.jsonl")
+receipt = build_scitt_receipt(records)
+result = verify_scitt_receipt(receipt, records=records)
+print(result.verdict, result.reason, result.details.get("linkage"))
+```
+
 License: Apache-2.0
 
 ## Usage (v0.1.0)
