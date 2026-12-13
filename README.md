@@ -16,6 +16,10 @@ Doctrine:
 - REGISTER-AS-YOU-RELEASE: no trusted publisher is registered until the first release window that publishes it.
 - This scaffold makes no quality or operational claims.
 
+## Scope and data boundary
+
+Whether the repository is non-clinical, excludes PHI or patient data, or is synthetic-only is UNKNOWN; the excerpt states no such data boundary.
+
 ## SCITT action-receipt profile
 
 `szl_ledger.scitt_profile` projects one validated ledger run into a JSON
@@ -71,3 +75,13 @@ VALID chain schema=szl.ledger/v1 file=ledger.jsonl
 ```
 
 Schema `szl.ledger/v1`: fixed field order schema/type/id/ts/prev_sha256/payload/record_sha256, SHA-256 chain from a 64-zero genesis prev, and `record_sha256` computed over canonical sorted-key JSON with compact separators.
+
+
+
+## What this is NOT
+
+- v0.1.0 is planned scaffold scope only, and nothing is published yet.
+- The scaffold makes no quality or operational claims.
+- The SCITT profile is a JSON profile of claim roles, not a COSE/CBOR implementation or a transparency service.
+- Receipts remain UNSIGNED_HONEST; fabricated signatures or tiers are rejected.
+- Envelope-only verification of a tamper-and-rehash forgery is disclosed as envelope-only and never trusted.

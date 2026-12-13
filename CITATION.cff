@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file."
+title: "szl-ledger"
+abstract: "SZL estate ledger: versioned event schema, deterministic JSONL, append/read API, validation CLI"
+type: software
+authors:
+  - name: "SZL Holdings"
+repository-code: "https://github.com/szl-holdings/szl-ledger"
+license: Apache-2.0
