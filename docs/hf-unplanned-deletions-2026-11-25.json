@@ -1,0 +1,357 @@
+{
+ "schema": "szl.estate.hf-unplanned-deletions/v1",
+ "date": "2026-11-25",
+ "recorded": "2026-12-14",
+ "relates_to": "docs/hf-cleanup-2026-11-25.json",
+ "authorization_for_this_receipt": "Owner, 2026-12-14 22:51 ET: write and push a deletion receipt for the 35 unplanned deletions to szl-ledger",
+ "summary": "35 SZLHOLDINGS model repos were deleted on 2026-11-25 between 22:55:22Z and 22:59:34Z (17:55:22 to 17:59:34 ET), after the receipted cleanup (345 deletes, 22:36:34Z to 22:38:30Z; receipt committed 22:41:28Z). Every one of the 35 is listed in kept_ids of docs/hf-cleanup-2026-11-25.json and none is in its deleted list. No receipt covered these deletions until this one.",
+ "source": "Hugging Face organization audit log (repo.delete events), export of 29,241 events, 2026-05-29 to 2026-12-14",
+ "actor": {
+  "hf_account": "betterwithage",
+  "token_id_prefix": "6ab85d79",
+  "token_role": "write",
+  "source_ip_prefixes": [
+   "2600:4040:9a14:a100::/64"
+  ],
+  "user_agent": "unknown/None; hf_hub/2.4.0; python/3.12.10",
+  "note": "Identical for all 35 events. Token recorded by id only; IP recorded as /64 prefix only."
+ },
+ "result": {
+  "deleted": 35,
+  "gone_now": 17,
+  "recreated_as_new_repo": 18,
+  "on_cleanup_keep_list": 35
+ },
+ "status_method": "2026-12-14 about 22:50 ET: GET /api/models/<id> with an org token; 404 = gone, 200 = live. Live ids were all created after 2026-11-25 22:59Z, i.e. new repos under the same id, not restored originals.",
+ "restore_note": "An HF support restore request is being prepared for SZLHOLDINGS/hatun-24-doctrine-math-r1-candidate and SZLHOLDINGS/salad-governed-grounded-1p7b-canary; do not recreate those ids.",
+ "evidence": {
+  "note": "Box-local evidence files (contain full audit-log IPs, not published). sha256 recorded for integrity.",
+  "files": {
+   "REPORT.md": "de87f6a0838d54ffc5af6dce596fa59126adfb888e72a361f12d6563e8bde697",
+   "deleted_repos.csv": "32698a4ef127503873853e15662a98012202e7eac26b2b87518247a7a68dc13e",
+   "flagged.csv": "df877aefb31d2c1fbfe9437a2ef9f3e9eebfbe0a4914bfa64fb228a08add4aaf",
+   "auditlog_export.json": "bd5fd42c59c1b418288c8237d111e503ee13a7d9ef05e2218091ffc601c0fa4f"
+  },
+  "public": [
+   "https://github.com/szl-holdings/szl-ledger/blob/main/docs/hf-cleanup-2026-11-25.json",
+   "https://huggingface.co/organizations/SZLHOLDINGS/settings/audit-log"
+  ]
+ },
+ "repos": [
+  {
+   "repo_id": "SZLHOLDINGS/KILLINCHU-EYE",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:22Z",
+   "deleted_et": "2026-11-25 17:55:22 -05:00",
+   "audit_event_id": "6b07675a124312723d0e1244",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/MiniEmbed-Nano",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:23Z",
+   "deleted_et": "2026-11-25 17:55:23 -05:00",
+   "audit_event_id": "6b07675b124312723d0e1275",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:41:40.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/Moons-Nano",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:24Z",
+   "deleted_et": "2026-11-25 17:55:24 -05:00",
+   "audit_event_id": "6b07675ca1c05ba229dd0f9b",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:41:41.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/ReceiptAgent-Nano",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:24Z",
+   "deleted_et": "2026-11-25 17:55:24 -05:00",
+   "audit_event_id": "6b07675c804dc382ce907b68",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:41:42.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/SZL-Khipu-Yachay-Nano",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:25Z",
+   "deleted_et": "2026-11-25 17:55:25 -05:00",
+   "audit_event_id": "6b07675d5523eea7810c0cc5",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/TinyKhipu-Nano",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:26Z",
+   "deleted_et": "2026-11-25 17:55:26 -05:00",
+   "audit_event_id": "6b07675ee02f500b30b63157",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:41:43.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/YARQA-ATTN",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:27Z",
+   "deleted_et": "2026-11-25 17:55:27 -05:00",
+   "audit_event_id": "6b07675fb5eb646b7c21fba8",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:41:55.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/chakana",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:27Z",
+   "deleted_et": "2026-11-25 17:55:27 -05:00",
+   "audit_event_id": "6b07675f2a168857c8cadadf",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/frontier-promotion-gate-v1",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:28Z",
+   "deleted_et": "2026-11-25 17:55:28 -05:00",
+   "audit_event_id": "6b076760309758df2d99a3ad",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/qantu",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:29Z",
+   "deleted_et": "2026-11-25 17:55:29 -05:00",
+   "audit_event_id": "6b07676143fc57aa72ed7398",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/tinku",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:30Z",
+   "deleted_et": "2026-11-25 17:55:30 -05:00",
+   "audit_event_id": "6b076762f5fa4c9fb8c66658",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/waman",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:31Z",
+   "deleted_et": "2026-11-25 17:55:31 -05:00",
+   "audit_event_id": "6b0767635f61d1ce603bc749",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-blocked",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:32Z",
+   "deleted_et": "2026-11-25 17:55:32 -05:00",
+   "audit_event_id": "6b076764a32b06440b180a80",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:41:59.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-formulas",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:32Z",
+   "deleted_et": "2026-11-25 17:55:32 -05:00",
+   "audit_event_id": "6b07676445756c228657a623",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:01.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-governed-norm",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:33Z",
+   "deleted_et": "2026-11-25 17:55:33 -05:00",
+   "audit_event_id": "6b076765a986390fe6e2d368",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:02.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-govsign",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:34Z",
+   "deleted_et": "2026-11-25 17:55:34 -05:00",
+   "audit_event_id": "6b0767660175f99c716f37eb",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:03.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-invariants",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:35Z",
+   "deleted_et": "2026-11-25 17:55:35 -05:00",
+   "audit_event_id": "6b07676706b860cfd7000105",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:04.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-kernels",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:36Z",
+   "deleted_et": "2026-11-25 17:55:36 -05:00",
+   "audit_event_id": "6b07676843fc57aa72ed74c7",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:14:49.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-khipu",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:37Z",
+   "deleted_et": "2026-11-25 17:55:37 -05:00",
+   "audit_event_id": "6b076769309758df2d99a514",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:04.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-lambda-gate",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:37Z",
+   "deleted_et": "2026-11-25 17:55:37 -05:00",
+   "audit_event_id": "6b07676954f7203923f67e95",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:05.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-nemo",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:38Z",
+   "deleted_et": "2026-11-25 17:55:38 -05:00",
+   "audit_event_id": "6b07676a1953c0d97ae87a1c",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:06.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-ouroboros",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:39Z",
+   "deleted_et": "2026-11-25 17:55:39 -05:00",
+   "audit_event_id": "6b07676b95a866203645f768",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:06.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-provctl",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:40Z",
+   "deleted_et": "2026-11-25 17:55:40 -05:00",
+   "audit_event_id": "6b07676c94292794a078851a",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:07.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-scratch-r4-upload-validation",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:41Z",
+   "deleted_et": "2026-11-25 17:55:41 -05:00",
+   "audit_event_id": "6b07676dc5e4f5ce58d07872",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-training-scripts",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:55:41Z",
+   "deleted_et": "2026-11-25 17:55:41 -05:00",
+   "audit_event_id": "6b07676d2babec87dddd76c8",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/hatun-24-doctrine-math-r1-candidate",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:27Z",
+   "deleted_et": "2026-11-25 17:59:27 -05:00",
+   "audit_event_id": "6b07684fa3d0992cbb8c80a6",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/chakana-r1-candidate",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:28Z",
+   "deleted_et": "2026-11-25 17:59:28 -05:00",
+   "audit_event_id": "6b07685011798b1c0c239fb7",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T23:13:49.000Z, private)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/khipu-structure-v2",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:28Z",
+   "deleted_et": "2026-11-25 17:59:28 -05:00",
+   "audit_event_id": "6b076850eecae0a360e20113",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/navigator-candidate_enterprise_20261104",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:29Z",
+   "deleted_et": "2026-11-25 17:59:29 -05:00",
+   "audit_event_id": "6b0768515523eea7810c4373",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/receiptagent_v1-candidate_enterprise_20261104",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:30Z",
+   "deleted_et": "2026-11-25 17:59:30 -05:00",
+   "audit_event_id": "6b076852c5e4f5ce58d0a9bb",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/receiptagent_v3-candidate_enterprise_20261104",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:31Z",
+   "deleted_et": "2026-11-25 17:59:31 -05:00",
+   "audit_event_id": "6b076853a986390fe6e2fefe",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-triage-qwen3.5-0.8b-lora-study5",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:32Z",
+   "deleted_et": "2026-11-25 17:59:32 -05:00",
+   "audit_event_id": "6b07685443fc57aa72eda1d4",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "recreated as a new repo (created 2026-11-26T03:42:08.000Z, public)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-triage-qwen3.5-0.8b-nemo-candidate",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:32Z",
+   "deleted_et": "2026-11-25 17:59:32 -05:00",
+   "audit_event_id": "6b076854a1c05ba229dd3bf4",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/szl-canary-lora-20261119",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:33Z",
+   "deleted_et": "2026-11-25 17:59:33 -05:00",
+   "audit_event_id": "6b076855f5fa4c9fb8c69497",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  },
+  {
+   "repo_id": "SZLHOLDINGS/salad-governed-grounded-1p7b-canary",
+   "repo_type": "model",
+   "deleted_utc": "2026-11-25T22:59:34Z",
+   "deleted_et": "2026-11-25 17:59:34 -05:00",
+   "audit_event_id": "6b07685622b684901ccde567",
+   "on_cleanup_receipt_kept_ids": true,
+   "status_2026_12_14": "gone (org token 404 on model endpoint)"
+  }
+ ]
+}
