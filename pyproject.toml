@@ -17,6 +17,9 @@ classifiers = [
   "Programming Language :: Python :: 3",
 ]
 
+[project.urls]
+Source = "https://github.com/szl-holdings/szl-ledger"
+
 [project.scripts]
 szl-ledger = "szl_ledger.cli:main"
 
