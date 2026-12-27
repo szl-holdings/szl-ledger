@@ -7,7 +7,7 @@ name = "szl-ledger"
 version = "0.1.2"
 description = "Versioned append-only ledger for the SZL Holdings governed-AI estate: schema szl.ledger/v1, deterministic JSONL, SHA-256 chaining, fail-closed validation CLI."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "SZL Holdings" }]

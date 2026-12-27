@@ -1,190 +1,99 @@
-# .github/workflows/release-sign.yml
 name: release-sign
 
 on:
   push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
+    tags: ['v*']
 
+permissions: {}
 concurrency:
   group: release-sign-${{ github.repository }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    steps:
+      - name: Require version tag
+        run: '[[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12.16"
+      - name: Build and gate both distributions twice
+        run: python .github/scripts/szl_reproducibility_gate.py
+      - name: Bind exact matching main checks and retained build bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYPI_ENVIRONMENT_ID: ${{ vars.SZL_LEDGER_PYPI_ENVIRONMENT_ID }}
+        run: python .github/scripts/szl_release_policy.py draft
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-manifest
+          if-no-files-found: error
+          path: |
+            release-manifest.json
+
   release:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
       id-token: write
     steps:
-      - name: Validate tag context
-        run: |
-          set -euo pipefail
-          case "$GITHUB_REF" in
-            refs/tags/v*)
-              ;;
-            *)
-              printf '%s\n' 'Run from a version tag ref; branch dispatches are not valid for signing.' >&2
-              exit 1
-              ;;
-          esac
-
-      - name: Check out tag
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          persist-credentials: false
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+          name: unsigned-manifest
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
         with:
           cosign-release: v2.6.6
-
-      - name: Generate release manifest
+      - name: Confirm reviewed current main and tag before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
           python3 - <<'PY'
-          import json
-          import os
-          from datetime import datetime, timezone
+          import json, os
           from pathlib import Path
-
-          manifest = {
-              'schema': 'szl.release-manifest/v1',
-              'repo': os.environ['GITHUB_REPOSITORY'],
-              'tag': os.environ['GITHUB_REF_NAME'],
-              'head_sha': os.environ['GITHUB_SHA'],
-              'generated_at_utc': (
-                  datetime.now(timezone.utc)
-                  .isoformat(timespec='seconds')
-                  .replace('+00:00', 'Z')
-              ),
-          }
-          text = json.dumps(
-              manifest,
-              ensure_ascii=False,
-              indent=2,
-              sort_keys=False,
-          ) + '\n'
-          Path('release-manifest.json').write_bytes(text.encode('utf-8'))
+          m = json.loads(Path("release-manifest.json").read_bytes())
+          if (m.get("repository") != os.environ["GITHUB_REPOSITORY"]
+              or m.get("source_sha") != os.environ["GITHUB_SHA"]
+              or m.get("tag") != os.environ["GITHUB_REF_NAME"]
+              or m.get("tag") != "v" + m.get("version", "")
+              or m.get("package") != "szl-ledger"):
+              raise SystemExit("Manifest source/tag/version identity mismatch")
           PY
-
-      - name: Prepare release and select signing source
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Sign and verify receipt
         run: |
           set -euo pipefail
-          tag="$GITHUB_REF_NAME"
-          head_sha="$GITHUB_SHA"
-
-          asset_present() {
-            grep -Fqx -- "$1" release-assets.txt
-          }
-
-          reuse_existing_manifest() {
-            local download_dir
-            download_dir="$(mktemp -d)"
-            gh release download "$tag" \
-              --pattern release-manifest.json \
-              --dir "$download_dir"
-            mv "$download_dir/release-manifest.json" release-manifest.json
-            rm -rf "$download_dir"
-          }
-
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" release-manifest.json \
-              --target "$head_sha" \
-              --title "Release ${tag} at ${head_sha}" \
-              --notes "Release ${tag} at commit ${head_sha}."
-            printf '%s\n' 'SIGN_UPLOAD_MODE=append' >> "$GITHUB_ENV"
-            exit 0
-          fi
-
-          gh release view "$tag" \
-            --json assets \
-            --jq '.assets[].name' > release-assets.txt
-
-          manifest_present=false
-          signature_present=false
-          certificate_present=false
-          if asset_present release-manifest.json; then manifest_present=true; fi
-          if asset_present release-manifest.json.sig; then signature_present=true; fi
-          if asset_present release-manifest.json.crt; then certificate_present=true; fi
-
-          case "${manifest_present}:${signature_present}:${certificate_present}" in
-            false:false:false)
-              gh release upload "$tag" release-manifest.json
-              printf '%s\n' 'SIGN_UPLOAD_MODE=append' >> "$GITHUB_ENV"
-              ;;
-            true:false:false)
-              reuse_existing_manifest
-              printf '%s\n' 'SIGN_UPLOAD_MODE=append' >> "$GITHUB_ENV"
-              ;;
-            true:true:true)
-              download_dir="$(mktemp -d)"
-              gh release download "$tag" \
-                --pattern release-manifest.json \
-                --dir "$download_dir"
-              existing_head_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["head_sha"])' "$download_dir/release-manifest.json")"
-              if [ "$existing_head_sha" = "$head_sha" ]; then
-                mv "$download_dir/release-manifest.json" release-manifest.json
-                printf '%s\n' 'SIGN_UPLOAD_MODE=complete' >> "$GITHUB_ENV"
-              else
-                printf '%s\n' 'Existing signing assets are stale; replacing them using the freshly generated manifest.'
-                printf '%s\n' 'SIGN_UPLOAD_MODE=replace' >> "$GITHUB_ENV"
-              fi
-              rm -rf "$download_dir"
-              ;;
-            *)
-              printf '%s\n' 'Partial signing assets detected; regenerating the complete asset set.'
-              printf '%s\n' 'SIGN_UPLOAD_MODE=replace' >> "$GITHUB_ENV"
-              ;;
-          esac
-
-      - name: Sign manifest with keyless cosign
-        if: env.SIGN_UPLOAD_MODE != 'complete'
-        run: |
-          set -euo pipefail
-          cosign sign-blob --yes --output-signature release-manifest.json.sig --output-certificate release-manifest.json.crt release-manifest.json
-
-      - name: Verify signed manifest
-        if: env.SIGN_UPLOAD_MODE != 'complete'
-        run: |
-          set -euo pipefail
-          escaped_tag="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/[][\.*^$()+?{|}]/\\&/g')"
-          identity_regexp="$(printf '^https://github[.]com/%s/[.]github/workflows/release-sign[.]yml@refs/tags/%s$' "$GITHUB_REPOSITORY" "$escaped_tag")"
-          cosign verify-blob \
-            --certificate release-manifest.json.crt \
-            --certificate-identity-regexp "$identity_regexp" \
+          cosign sign-blob --yes --output-signature release-manifest.json.sig \
+            --output-certificate release-manifest.json.crt release-manifest.json
+          cosign verify-blob --certificate release-manifest.json.crt \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-sign.yml@refs/tags/$GITHUB_REF_NAME" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --signature release-manifest.json.sig \
-            release-manifest.json
-
-      - name: Upload signing assets
+            --signature release-manifest.json.sig release-manifest.json
+      - name: Stage a new draft with all assets before immutability
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$GITHUB_REF_NAME"
-          case "${SIGN_UPLOAD_MODE:?}" in
-            append)
-              gh release upload "$tag" \
-                release-manifest.json.sig \
-                release-manifest.json.crt
-              ;;
-            replace)
-              gh release upload "$tag" \
-                release-manifest.json \
-                release-manifest.json.sig \
-                release-manifest.json.crt \
-                --clobber
-              ;;
-            complete)
-              printf '%s\n' 'All three assets already exist; leaving them unchanged.'
-              ;;
-            *)
-              printf '%s\n' 'Unexpected signing upload mode.' >&2
-              exit 1
-              ;;
-          esac
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --target "$GITHUB_SHA" --title "$GITHUB_REF_NAME" \
+            --notes "Signed Ledger candidate for $GITHUB_SHA. Review the manifest and exact archive hashes; production remains on hold." \
+            release-manifest.json release-manifest.json.sig release-manifest.json.crt
+          # If main advances during draft creation, fail the run. Never publish or edit the draft.
+          test "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName --jq '[.isDraft,.tagName] | @tsv')" = "$(printf 'true\t%s' "$GITHUB_REF_NAME")"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
