@@ -68,7 +68,7 @@ class ReleaseControls(unittest.TestCase):
 
     def test_required_exact_main_checks(self):
         runs=[{"event":"push","head_branch":"main","head_sha":SOURCE,"id":i+1,"run_attempt":1,
-               "path":f".github/workflows/{n}.yml","status":"completed","conclusion":"success"}
+               "path":f".github/workflows/{n}.yml","workflow_id":p.WORKFLOW_IDS[f".github/workflows/{n}.yml"],"status":"completed","conclusion":"success"}
               for i,n in enumerate(sorted(p.WORKFLOWS))]
         self.assertEqual(set(p.check_runs(runs,SOURCE)),p.WORKFLOWS)
         for bad in (runs[:-1],runs+[dict(runs[0],id=999,conclusion="failure")]):
@@ -79,7 +79,7 @@ class ReleaseControls(unittest.TestCase):
         with ZipFile(buf,"w") as z:z.writestr("release-gate.json",b"{}")
         raw=buf.getvalue()
         item={"id":17,"name":"release-gate-receipt","expired":False,"size_in_bytes":len(raw),
-              "digest":"sha256:"+hashlib.sha256(raw).hexdigest(),"workflow_run":{"head_sha":SOURCE}}
+              "digest":"sha256:"+hashlib.sha256(raw).hexdigest(),"workflow_run":{"id":99,"head_sha":SOURCE}}
         with patch.object(p,"api",return_value={"artifacts":[item]}),patch.object(p.subprocess,"check_output",return_value=raw):
             self.assertEqual(p.archive(99,"release-gate-receipt",{"release-gate.json"},SOURCE)[0],{"release-gate.json":b"{}"})
             with self.assertRaises(ValueError):p.archive(99,"release-gate-receipt",{"other"},SOURCE)
@@ -89,16 +89,16 @@ class ReleaseControls(unittest.TestCase):
     def test_tag_source_and_immutable_release(self):
         release={"id":3,"tag_name":TAG,"immutable":True,"draft":False,"prerelease":False}
         with patch.object(p,"api",side_effect=[{"sha":SOURCE},{"sha":SOURCE}]):p.release_identity(SOURCE,TAG,"draft")
-        with patch.object(p,"api",side_effect=[{"sha":SOURCE},release]):p.release_identity(SOURCE,TAG,"verify",{"release":{"id":3}})
+        with patch.object(p,"api",side_effect=[{"sha":SOURCE},{"sha":SOURCE},release]):p.release_identity(SOURCE,TAG,"verify",{"release":{"id":3}})
         for r in (dict(release,draft=True),dict(release,immutable=False),dict(release,id=4)):
-            with patch.object(p,"api",side_effect=[{"sha":SOURCE},r]),self.assertRaises(ValueError):
+            with patch.object(p,"api",side_effect=[{"sha":SOURCE},{"sha":SOURCE},r]),self.assertRaises(ValueError):
                 p.release_identity(SOURCE,TAG,"verify",{"release":{"id":3}})
         with patch.object(p,"api",return_value={"sha":"b"*40}),self.assertRaises(ValueError):
             p.release_identity(SOURCE,TAG,"draft")
 
     def test_main_evidence_retained_bytes(self):
         runs=[{"event":"push","head_branch":"main","head_sha":SOURCE,"id":i+1,"run_attempt":1,
-               "path":f".github/workflows/{n}.yml","status":"completed","conclusion":"success"}
+               "path":f".github/workflows/{n}.yml","workflow_id":p.WORKFLOW_IDS[f".github/workflows/{n}.yml"],"status":"completed","conclusion":"success"}
               for i,n in enumerate(sorted(p.WORKFLOWS))]
         run_id=next(x["id"] for x in runs if x["path"].endswith("publish-pypi.yml"))
         gate=[dict(self.gate[0],run_id=str(run_id))]
@@ -107,7 +107,10 @@ class ReleaseControls(unittest.TestCase):
             return ({"release-gate-receipt":{"release-gate.json":json.dumps(gate).encode()},
                      "reproducibility-receipt":{"reproducibility.json":json.dumps(self.repro).encode()},
                      "candidate-distributions":payload}[name],"sha256:"+"c"*64)
-        with patch.object(p,"api",return_value={"workflow_runs":runs}),patch.object(p,"archive",side_effect=archive):
+        candidate=next(x for x in runs if x["id"]==run_id)
+        def api(endpoint):
+            return {"workflow_runs":runs} if endpoint.startswith("actions/runs?") else candidate
+        with patch.object(p,"api",side_effect=api),patch.object(p,"archive",side_effect=archive):
             self.assertEqual(set(p.main_evidence(SOURCE,VERSION,self.files)["workflows"]),p.WORKFLOWS)
             payload[next(iter(payload))]=b"tampered"
             with self.assertRaises(ValueError):p.main_evidence(SOURCE,VERSION,self.files)
@@ -117,12 +120,63 @@ class ReleaseControls(unittest.TestCase):
         sign=(root/"release-sign.yml").read_text()
         publish=(root/"publish-pypi.yml").read_text()
         self.assertIn("--draft --target",sign)
+        self.assertEqual(sign.count("commits/main"),3)
+        self.assertIn("release view",sign)
+        self.assertIn("Recheck reviewed current main immediately before upload",publish)
         self.assertNotIn("workflow_dispatch:",sign)
         self.assertNotIn("gh release edit",sign)
         self.assertIn("if: github.event_name == 'release'",publish.split("  publish:",1)[1])
         self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'",publish)
         self.assertIn("cosign verify-blob",publish)
         self.assertIn("szl_owner_review.py",publish)
+
+    def test_wrong_run_workflow_path_and_attempt_fail(self):
+        runs=[{"event":"push","head_branch":"main","head_sha":SOURCE,"id":i+1,"run_attempt":1,
+               "path":f".github/workflows/{n}.yml","workflow_id":p.WORKFLOW_IDS[f".github/workflows/{n}.yml"],
+               "status":"completed","conclusion":"success"} for i,n in enumerate(sorted(p.WORKFLOWS))]
+        pos=next(i for i,r in enumerate(runs) if r["path"]==p.CANDIDATE_PATH)
+        for field,bad in (("run_attempt",2),("run_attempt",True),("id",0),("id",True),
+                          ("path","publish-pypi"),("workflow_id",99)):
+            mutated=[dict(r) for r in runs]
+            mutated[pos][field]=bad
+            with self.subTest(field=field),self.assertRaises(ValueError):p.check_runs(mutated,SOURCE)
+        ci=next(i for i,r in enumerate(runs) if r["path"]==".github/workflows/ci.yml")
+        mutated=[dict(r) for r in runs];mutated[ci]["path"]="ci"
+        with self.assertRaises(ValueError):p.check_runs(mutated,SOURCE)
+        cand=runs[pos]
+        p.verify_candidate_run(cand,cand["id"],SOURCE)
+        for field,bad in (("id",999),("run_attempt",2),("path","publish-pypi"),("workflow_id",99),("head_sha","b"*40)):
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                p.verify_candidate_run(dict(cand,**{field:bad}),cand["id"],SOURCE)
+
+    def test_archive_wrong_run_id_fails_before_download(self):
+        item={"id":17,"name":"release-gate-receipt","expired":False,"size_in_bytes":16,
+              "digest":"sha256:"+"a"*64,"workflow_run":{"id":100,"head_sha":SOURCE}}
+        with patch.object(p,"api",return_value={"artifacts":[item]}),patch.object(p.subprocess,"check_output") as get:
+            with self.assertRaises(ValueError):p.archive(99,"release-gate-receipt",{"release-gate.json"},SOURCE)
+            get.assert_not_called()
+
+    def test_current_main_and_stale_manifest(self):
+        for stage in ("draft","verify"):
+            with patch.object(p,"api",side_effect=[{"sha":SOURCE},{"sha":"b"*40}]),self.assertRaises(ValueError):
+                p.release_identity(SOURCE,TAG,stage,{"release":{"id":3}})
+        self.assertEqual(p.verify_signed_manifest(json.dumps(self.manifest).encode(),self.manifest),self.digest)
+        for bad in (dict(self.manifest,source_sha="b"*40),dict(self.manifest,tag="v0.1.1"),
+                    dict(self.manifest,files={})):
+            with self.assertRaises(ValueError):p.verify_signed_manifest(json.dumps(bad).encode(),self.manifest)
+
+    def test_main_evidence_rerun_during_artifact_readback(self):
+        runs=[{"event":"push","head_branch":"main","head_sha":SOURCE,"id":i+1,"run_attempt":1,
+               "path":f".github/workflows/{n}.yml","workflow_id":p.WORKFLOW_IDS[f".github/workflows/{n}.yml"],
+               "status":"completed","conclusion":"success"} for i,n in enumerate(sorted(p.WORKFLOWS))]
+        candidate=next(x for x in runs if x["path"]==p.CANDIDATE_PATH)
+        gate=[dict(self.gate[0],run_id=str(candidate["id"]))]
+        artifacts=[({"release-gate.json":json.dumps(gate).encode()},"sha256:"+"c"*64),
+                   ({"reproducibility.json":json.dumps(self.repro).encode()},"sha256:"+"c"*64),
+                   ({n:(self.directory/n).read_bytes() for n in self.files},"sha256:"+"c"*64)]
+        with patch.object(p,"api",side_effect=[{"workflow_runs":runs},candidate,dict(candidate,run_attempt=2)]),\
+                patch.object(p,"archive",side_effect=artifacts),self.assertRaises(ValueError):
+            p.main_evidence(SOURCE,VERSION,self.files)
 
     def test_strict_duplicate_and_extra_files(self):
         with self.assertRaises(ValueError):p.strict(b'{"a":1,"a":2}')

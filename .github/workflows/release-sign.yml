@@ -54,6 +54,25 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
         with:
           cosign-release: v2.6.6
+      - name: Confirm reviewed current main and tag before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          m = json.loads(Path("release-manifest.json").read_bytes())
+          if (m.get("repository") != os.environ["GITHUB_REPOSITORY"]
+              or m.get("source_sha") != os.environ["GITHUB_SHA"]
+              or m.get("tag") != os.environ["GITHUB_REF_NAME"]
+              or m.get("tag") != "v" + m.get("version", "")
+              or m.get("package") != "szl-ledger"):
+              raise SystemExit("Manifest source/tag/version identity mismatch")
+          PY
       - name: Sign and verify receipt
         run: |
           set -euo pipefail
@@ -68,8 +87,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --draft --target "$GITHUB_SHA" --title "$GITHUB_REF_NAME" \
             --notes "Signed Ledger candidate for $GITHUB_SHA. Review the manifest and exact archive hashes; production remains on hold." \
             release-manifest.json release-manifest.json.sig release-manifest.json.crt
+          # If main advances during draft creation, fail the run. Never publish or edit the draft.
+          test "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName --jq '[.isDraft,.tagName] | @tsv')" = "$(printf 'true\t%s' "$GITHUB_REF_NAME")"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"

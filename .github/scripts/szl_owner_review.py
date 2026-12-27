@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import sys
-from szl_release_policy import OWNER,OWNER_ID,validate_files,require,hex_digest,strict,sha
+from szl_release_policy import OWNER,OWNER_ID,validate_files,require,hex_digest,strict,sha,release_identity,check_environment,api
 from szl_reproducibility_gate import PROJECT,REPO,digests
 
 def check(approvals, manifest, manifest_digest, source, tag, run, attempt, eid, directory):
@@ -27,6 +27,9 @@ if __name__=="__main__":
     digest=sha(raw)
     require(digest==os.environ["MANIFEST_SHA256"],"signed manifest handoff mismatch")
     manifest=strict(raw)
+    source,tag=os.environ["GITHUB_SHA"],os.environ["GITHUB_REF_NAME"]
+    release_identity(source,tag,"verify",strict(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes()))
+    check_environment(api("environments/pypi"),os.environ["PYPI_ENVIRONMENT_ID"])
     rec=check(strict(sys.stdin.buffer.read()),manifest,digest,os.environ["GITHUB_SHA"],os.environ["GITHUB_REF_NAME"],
         os.environ["GITHUB_RUN_ID"],os.environ["GITHUB_RUN_ATTEMPT"],int(os.environ["PYPI_ENVIRONMENT_ID"]),Path("dist"))
     Path("deployment-review.json").write_text(json.dumps(rec,sort_keys=True,indent=2)+"\n")
