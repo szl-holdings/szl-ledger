@@ -1,12 +1,11 @@
 """Fail-closed CLI for szl.ledger/v1 JSONL ledgers."""
 import argparse
-import json
 import sys
 import time
 
 from . import __version__
 from .jsonl import append_event, verify_chain
-from .schema import SCHEMA_VERSION, LedgerError
+from .schema import SCHEMA_VERSION, LedgerError, strict_json_loads
 
 
 def main(argv=None):
@@ -37,7 +36,7 @@ def main(argv=None):
 
     if args.cmd == "append":
         try:
-            payload = json.loads(args.payload)
+            payload = strict_json_loads(args.payload)
             if not isinstance(payload, dict):
                 raise ValueError("payload must be a JSON object")
         except ValueError as e:

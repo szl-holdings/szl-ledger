@@ -2,7 +2,7 @@
 
 Versioned append-only ledger for the SZL Holdings governed-AI estate.
 
-Planned scope for v0.1.0 (scaffold only, nothing published yet):
+Source implementation scope (not a production or publication claim):
 
 - Versioned event schema (szl.ledger/v1)
 - Deterministic JSONL records with stable field order and sha256 chaining
@@ -56,7 +56,7 @@ print(result.verdict, result.reason, result.details.get("linkage"))
 
 License: Apache-2.0
 
-## Usage (v0.1.0)
+## Usage (source candidate 0.1.2)
 
 Python:
 
@@ -80,8 +80,19 @@ Schema `szl.ledger/v1`: fixed field order schema/type/id/ts/prev_sha256/payload/
 
 ## What this is NOT
 
-- v0.1.0 is planned scaffold scope only, and nothing is published yet.
-- The scaffold makes no quality or operational claims.
+- PyPI 0.1.0 is a prior placeholder reservation, not evidence that this source implementation was released. Source candidate 0.1.2 is not published or approved for release.
+- Local verification is single-writer structural hash-chain validation, not signature, durability, concurrency, chain completeness or production approval.
 - The SCITT profile is a JSON profile of claim roles, not a COSE/CBOR implementation or a transparency service.
 - Receipts remain UNSIGNED_HONEST; fabricated signatures or tiers are rejected.
 - Envelope-only verification of a tamper-and-rehash forgery is disclosed as envelope-only and never trusted.
+
+### Release admission
+
+The distribution is szl-ledger; its import is szl_ledger and console command
+is szl-ledger. A future separately authorized release tag must match the
+distribution version; the release gate rejects already-used versions. Do not
+reuse or retag prior reservations. Run the installed wheel qualification in
+CI with synthetic receipts only. Missing/empty ledgers, malformed JSON,
+nonfinite values, duplicate JSON members and incomplete final lines fail
+closed. The local ledger does not supply concurrent-writer or durable
+transaction guarantees.
