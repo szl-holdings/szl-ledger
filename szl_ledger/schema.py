@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 
 SCHEMA_VERSION = "szl.ledger/v1"
 GENESIS_PREV = "0" * 64
@@ -13,7 +14,39 @@ class LedgerError(ValueError):
 
 def canonical(obj):
     """Canonical JSON bytes: sorted keys, compact separators, UTF-8."""
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    try:
+        return json.dumps(obj, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (ValueError, TypeError, UnicodeError, RecursionError) as exc:
+        raise LedgerError("not a finite canonical JSON value") from exc
+
+
+def strict_json_loads(text):
+    """Admit unambiguous JSON only, before constructing or checking hashes."""
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise LedgerError("duplicate JSON member")
+            result[key] = value
+        return result
+
+    def constant(_):
+        raise LedgerError("nonfinite JSON number")
+
+    def finite_float(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise LedgerError("nonfinite JSON number")
+        return value
+
+    try:
+        return json.loads(text, object_pairs_hook=pairs,
+                          parse_constant=constant, parse_float=finite_float)
+    except LedgerError:
+        raise
+    except (ValueError, TypeError, UnicodeError, RecursionError, OverflowError) as exc:
+        raise LedgerError("invalid JSON") from exc
 
 
 def _is_sha(v):
@@ -58,4 +91,5 @@ def make_record(type_, id_, ts, prev_sha256, payload):
     record = {"schema": SCHEMA_VERSION, "type": type_, "id": id_, "ts": ts,
               "prev_sha256": prev_sha256, "payload": payload}
     record["record_sha256"] = record_sha256(record)
+    validate_record(record)
     return record
