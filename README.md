@@ -96,3 +96,7 @@ CI with synthetic receipts only. Missing/empty ledgers, malformed JSON,
 nonfinite values, duplicate JSON members and incomplete final lines fail
 closed. The local ledger does not supply concurrent-writer or durable
 transaction guarantees.
+
+## Candidate compatibility floor and release control
+
+The unreleased candidate proposes Python >=3.11. The pinned Hatchling 1.33.0 backend cannot build on Python 3.9; support for legacy users is not established. Review the proposed compatibility floor before merging or releasing; CI tests Python 3.11 and 3.12 wheel and isolated sdist installations outside the checkout. See [release admission](docs/pypi-release.md). No publication is authorized by green CI.
