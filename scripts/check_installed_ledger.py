@@ -49,7 +49,7 @@ def run(args, cwd, expected=0):
     return result.stdout
 
 
-def smoke(dist_dir, version):
+def smoke(dist_dir, version, unsupported_python):
     wheels = sorted(Path(dist_dir).resolve().glob("*.whl"))
     sdists = sorted(Path(dist_dir).resolve().glob("*.tar.gz"))
     require(len(wheels) == len(sdists) == 1, "expected one source archive and wheel")
@@ -64,9 +64,27 @@ def smoke(dist_dir, version):
         require({n.split("/")[0] for n in entries if not n.split("/")[0].endswith(".dist-info")} == {MOD},
                 "unexpected wheel top-level content")
         require(MOD+"/cli.py" in entries, "wheel CLI absent")
+    refuse_unsupported(wheel, unsupported_python)
     for package in (wheel, sdists[0]):
         smoke_install(package, version)
     print("Installed wheel and isolated sdist source/console identity: PASS")
+
+
+def refuse_unsupported(wheel, executable):
+    """Use an actual 3.10 interpreter, not pip target-version simulation."""
+    with tempfile.TemporaryDirectory() as td:
+        scratch = Path(td)
+        minor = run([executable, "-I", "-c", "import sys; print(*sys.version_info[:2])"], scratch)
+        require(minor.strip() == "3 10", "negative control interpreter must be actual Python 3.10")
+        env = scratch / "unsupported"
+        run([executable, "-I", "-m", "venv", env], scratch)
+        python = env / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+        refusal = subprocess.run([str(python), "-I", "-m", "pip", "install", "--dry-run",
+            "--ignore-installed", "--no-deps", "--no-index", str(wheel)], cwd=scratch,
+            capture_output=True, text=True, timeout=120)
+        require(refusal.returncode != 0 and "requires a different Python" in refusal.stderr,
+                "actual Python 3.10 did not explicitly refuse unsupported candidate wheel")
+        print("Actual Python 3.10 candidate Requires-Python refusal: PASS")
 
 
 def smoke_install(package, version):
@@ -77,14 +95,6 @@ def smoke_install(package, version):
         bin_dir = env / ("Scripts" if sys.platform == "win32" else "bin")
         python = bin_dir / ("python.exe" if sys.platform == "win32" else "python")
         cli = bin_dir / (DIST + ".exe" if sys.platform == "win32" else DIST)
-        if package.suffix == ".whl":
-            # Check the actual metadata rejects the unsupported target interpreter.
-            refusal = subprocess.run([str(python), "-I", "-m", "pip", "install", "--dry-run",
-                "--ignore-installed", "--python-version", "3.10", "--only-binary=:all:",
-                "--no-deps", "--no-index", str(package)], cwd=scratch,
-                capture_output=True, text=True, timeout=120)
-            require(refusal.returncode != 0 and "requires a different Python" in refusal.stderr,
-                    "wheel did not explicitly refuse unsupported Python 3.10")
         # Wheel requires no network; sdist exercises the pinned isolated PEP 517 backend.
         args = [python, "-I", "-m", "pip", "install", "--no-deps"]
         if package.suffix == ".whl": args.append("--no-index")
@@ -118,10 +128,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist-dir", required=True)
     parser.add_argument("--tag")
+    parser.add_argument("--unsupported-python", required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     version = check_source(root, args.tag)
-    smoke(args.dist_dir, version)
+    smoke(args.dist_dir, version, args.unsupported_python)
 
 
 if __name__ == "__main__":

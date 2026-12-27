@@ -22,6 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: supported
         with:
           python-version: ${{ matrix.python }}
       - name: Install test runner
@@ -34,5 +35,14 @@ jobs:
         run: |
           python -m build --outdir "$RUNNER_TEMP/ledger-dist"
           python -m twine check --strict "$RUNNER_TEMP"/ledger-dist/*
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        id: unsupported
+        with:
+          python-version: "3.10"
       - name: Isolated installed wheel and sdist console admission
-        run: python scripts/check_installed_ledger.py --dist-dir "$RUNNER_TEMP/ledger-dist"
+        env:
+          SUPPORTED_PYTHON: ${{ steps.supported.outputs.python-path }}
+          UNSUPPORTED_PYTHON: ${{ steps.unsupported.outputs.python-path }}
+        run: |
+          "$SUPPORTED_PYTHON" scripts/check_installed_ledger.py --dist-dir "$RUNNER_TEMP/ledger-dist" \
+            --unsupported-python "$UNSUPPORTED_PYTHON"
